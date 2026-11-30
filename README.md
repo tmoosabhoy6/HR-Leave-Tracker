@@ -4,6 +4,15 @@ A leave desk for HR staff. Staff send requests from a phone-friendly form (Engli
 
 - **Leave form:** `/apply` (public). Staff choose their name, leave type and dates, and get a 6-character reference to check the status later.
 - **Admin:** `/`. Requests, People, Calendar and Settings. There is no login, so anyone with the link can use it. Share it only with the people who approve leave.
+- **Request desk:** `/desk`. For the Musaid who takes requests in person. Like the admin, it has no login.
+
+## The desk workflow
+
+1. **New request** at the desk: the person, department, ID or position, leave type and dates, an optional reason, the replacement and their position, and the replacement dates. Saving opens the slip and the print dialog.
+2. The printed slip matches the paper *Monthly Leave & Replacement Form*, with everything filled in except the three signatures (employee, replacement, supervisor).
+3. Once all three have signed, the desk presses **Signed, send to HR**. Only then does the request appear in the admin's Requests. Until then the desk can edit, reprint or delete it, and it can take a request back from HR before HR decides.
+4. HR approves it, or marks it **Not approved** with a reason. The reason is required and is shown at the desk and on the public status check. The desk can WhatsApp or copy a message to the person with the decision.
+5. Approved leave stays **open** until the person is back. The desk (or HR) then presses **Back from leave** and enters the day they actually left and the day they came back. From then on the request is **Closed**, and the actual dates are what count against their allowance.
 
 ## Rules
 

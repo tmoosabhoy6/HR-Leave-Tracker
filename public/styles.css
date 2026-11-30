@@ -318,6 +318,14 @@ textarea.input {
   background: var(--line-2);
   color: var(--muted);
 }
+.chip.signing {
+  background: color-mix(in srgb, var(--t-annual) 14%, transparent);
+  color: var(--t-annual);
+}
+.chip.closed {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
 .dot {
   width: 8px;
   height: 8px;

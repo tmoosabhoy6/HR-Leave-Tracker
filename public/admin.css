@@ -485,6 +485,7 @@
 }
 .decide-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-left: auto;
 }
@@ -865,6 +866,71 @@ table.people {
   border-top: 1px solid var(--line-2);
 }
 
+/* ---------- desk workflow details (shared by admin and desk) ---------- */
+.detail-list {
+  margin: 4px 0 0;
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+}
+.detail-list > div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  font-size: 14.5px;
+}
+.detail-list dt {
+  color: var(--muted);
+}
+.detail-list dd {
+  margin: 0;
+}
+.signed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ok);
+  font-weight: 500;
+}
+.signed .icon {
+  width: 16px;
+  height: 16px;
+}
+.closed-block {
+  display: grid;
+  gap: 8px;
+}
+.closed-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+}
+.closed-head b {
+  color: var(--ink);
+}
+.src-tag {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--t-annual);
+  background: color-mix(in srgb, var(--t-annual) 12%, transparent);
+}
+.close-sum {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+.input.invalid {
+  border-color: var(--bad);
+}
+
 /* ---------- responsive ---------- */
 @media (max-width: 999px) {
   .requests {
@@ -1020,6 +1086,10 @@ table.people {
   .type-pick,
   .two {
     grid-template-columns: 1fr;
+  }
+  .detail-list > div {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
   .mini-list li > :first-child {
     min-width: 0;

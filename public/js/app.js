@@ -1,68 +1,12 @@
 import { html, render, useState, useEffect, useMemo, useRef, useCallback } from '/vendor/preact-htm.js';
 import {
   LEAVE_TYPES, GROUPS, MONTHS, MONTHS_SHORT, assess, snapshot, usage, leaveDates, countDays, groupOf,
-  prettyDate, prettyRange, plural, daysInMonth, parse, fmt, addDays, annualAllowanceAt, iraqDateOf,
+  prettyDate, prettyRange, plural, daysInMonth, parse, fmt, addDays, annualAllowanceAt, iraqDateOf, span, spanDays, COUNTED,
 } from '/js/logic.js';
-
-// ---------------------------------------------------------------- api
-async function api(path, opts = {}) {
-  const res = await fetch(path, {
-    method: opts.method || 'GET',
-    headers: opts.body ? { 'content-type': 'application/json' } : {},
-    body: opts.body ? JSON.stringify(opts.body) : undefined,
-    credentials: 'same-origin',
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(data.error || 'Something went wrong. Check your connection and try again.');
-    err.status = res.status;
-    throw err;
-  }
-  return data;
-}
-
-// ---------------------------------------------------------------- small pieces
-const ICONS = {
-  inbox: 'M3 13h5l1.5 3h5L16 13h5M5.5 5h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z',
-  users: 'M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7',
-  calendar: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM4 10h16M8 3v4M16 3v4',
-  settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
-  check: 'M5 12.5l4.5 4.5L19 7.5',
-  x: 'M6 6l12 12M18 6L6 18',
-  plus: 'M12 5v14M5 12h14',
-  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
-  back: 'M15 5l-7 7 7 7',
-  next: 'M9 5l7 7-7 7',
-  copy: 'M9 9h10v10H9zM5 15V5h10',
-  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
-  link: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1',
-  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
-};
-const Icon = ({ name, label }) =>
-  html`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden=${label ? undefined : 'true'} role=${label ? 'img' : undefined} aria-label=${label}><path d=${ICONS[name]} /></svg>`;
+import { api, Icon, TypeLabel, StatusChip, STATUS_LABEL, firstLast, initials, useToast, Dialog, CloseDialog, ReplacementBlock, ClosedBlock } from '/js/ui.js';
 
 const GroupChip = ({ group }) => html`<span class="chip ${group}">${GROUPS[group].label}</span>`;
-const TypeLabel = ({ type, short }) =>
-  html`<span class="type-label"><span class="dot t-${type}"></span>${short ? LEAVE_TYPES[type].short : LEAVE_TYPES[type].label}</span>`;
-const STATUS_LABEL = { pending: 'Waiting', approved: 'Approved', declined: 'Declined', cancelled: 'Cancelled' };
 const VERDICT_LABEL = { eligible: 'Eligible', partial: 'Partly eligible', over: 'Not eligible', open: 'No limit set' };
-const StatusChip = ({ status }) => html`<span class="chip ${status}">${STATUS_LABEL[status]}</span>`;
-const firstLast = (name) => {
-  const p = name.trim().split(/\s+/);
-  return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0];
-};
-const initials = (name) => name.trim().split(/\s+/).slice(0, 2).map((s) => s[0]).join('').toUpperCase();
-
-let toastTimer;
-function useToast() {
-  const [msg, setMsg] = useState(null);
-  const show = useCallback((m) => {
-    setMsg(m);
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => setMsg(null), 2600);
-  }, []);
-  return [msg, show];
-}
 
 function Meter({ label, used, ask = 0, cap, type, note }) {
   const total = Math.max(cap, used + ask, 1);
@@ -109,29 +53,6 @@ const RibbonLegend = ({ withAsk }) => html`<div class="legend">
   ${Object.keys(LEAVE_TYPES).map((t) => html`<span><i class="sw t-${t}"></i>${LEAVE_TYPES[t].short}</span>`)}
   ${withAsk && html`<span><i class="sw ask"></i>This request</span>`}
 </div>`;
-
-function Dialog({ title, onClose, children, wide }) {
-  const ref = useRef();
-  useEffect(() => {
-    const d = ref.current;
-    d.showModal();
-    const onCancel = (e) => {
-      e.preventDefault();
-      onClose();
-    };
-    d.addEventListener('cancel', onCancel);
-    return () => d.removeEventListener('cancel', onCancel);
-  }, []);
-  return html`<dialog ref=${ref} class="dialog ${wide ? 'wide' : ''}" onClick=${(e) => e.target === ref.current && onClose()}>
-    <div class="dialog-inner">
-      <header class="dialog-head">
-        <h2 class="serif">${title}</h2>
-        <button class="btn ghost small icon-only" onClick=${onClose} aria-label="Close"><${Icon} name="x" /></button>
-      </header>
-      ${children}
-    </div>
-  </dialog>`;
-}
 
 // ---------------------------------------------------------------- routing
 function useRoute() {
@@ -214,6 +135,12 @@ function App() {
     </main>
     ${dialog?.kind === 'record' && html`<${RecordDialog} ctx=${ctx} employeeId=${dialog.employeeId} onClose=${() => setDialog(null)} />`}
     ${dialog?.kind === 'person' && html`<${PersonDialog} ctx=${ctx} employee=${dialog.employee} onClose=${() => setDialog(null)} />`}
+    ${dialog?.kind === 'close' && html`<${CloseDialog} request=${dialog.request} name=${ctx.byId[dialog.request.employee_id]?.name || ''} today=${data.today} policy=${data.policy} onClose=${() => setDialog(null)}
+      onSave=${async (f) => {
+        const { request } = await api(`/api/requests/${dialog.request.id}`, { method: 'PATCH', body: { status: 'closed', ...f } });
+        ctx.updateRequest(request);
+        showToast('Leave closed out');
+      }} />`}
     ${toast && html`<div class="toast" role="status">${toast}</div>`}
   </div>`;
 }
@@ -221,8 +148,9 @@ function App() {
 // ---------------------------------------------------------------- requests
 const REQ_FILTERS = [
   ['pending', 'Waiting'],
-  ['approved', 'Approved'],
-  ['declined', 'Declined'],
+  ['approved', 'Open'],
+  ['closed', 'Closed'],
+  ['declined', 'Not approved'],
   ['all', 'All'],
 ];
 function RequestsView({ ctx, selectedId }) {
@@ -270,10 +198,10 @@ function RequestsView({ ctx, selectedId }) {
                   <span class="avatar" aria-hidden="true">${initials(emp.name)}</span>
                   <span class="row-main">
                     <span class="row-name">${emp.name}</span>
-                    <span class="row-sub"><${TypeLabel} type=${r.type} short /> <span class="num">${prettyRange(r.start_date, r.end_date)}</span></span>
+                    <span class="row-sub"><${TypeLabel} type=${r.type} short /> <span class="num">${prettyRange(span(r).start, span(r).end)}</span>${r.source === 'desk' ? html`<span class="src-tag" title="Entered at the desk with a signed slip">Desk</span>` : ''}</span>
                   </span>
                   <span class="row-end">
-                    <span class="row-days num">${plural(countDays(r.start_date, r.end_date, policy), 'day')}</span>
+                    <span class="row-days num">${plural(spanDays(r, policy), 'day')}</span>
                     ${a ? html`<span class="chip ${a.verdict}">${VERDICT_LABEL[a.verdict]}</span>` : html`<${StatusChip} status=${r.status} />`}
                   </span>
                 </a>
@@ -293,6 +221,8 @@ function Review({ ctx, request: r }) {
   const { byId, requests, policy, today, employees } = ctx;
   const emp = byId[r.employee_id];
   const [note, setNote] = useState(r.decision_note || '');
+  const [noteErr, setNoteErr] = useState('');
+  const noteRef = useRef();
   const [busy, setBusy] = useState(false);
   const a = assess(r, emp, requests, policy, today);
   const mine = requests.filter((x) => x.employee_id === emp.id);
@@ -303,17 +233,26 @@ function Review({ ctx, request: r }) {
   const gp = policy[a.group];
   const askInMonth = askDates.filter((d) => d.startsWith(ym)).length;
   const askInYear = askDates.filter((d) => d.startsWith(String(year))).length;
-  const last = mine.filter((x) => x.id !== r.id && x.status === 'approved' && x.start_date <= today).sort((p, q) => (p.start_date < q.start_date ? 1 : -1))[0];
+  const last = mine.filter((x) => x.id !== r.id && COUNTED.includes(x.status) && span(x).start <= today).map((x) => ({ ...x, start_date: span(x).start, end_date: span(x).end })).sort((p, q) => (p.start_date < q.start_date ? 1 : -1))[0];
   const history = mine.filter((x) => x.id !== r.id).sort((p, q) => (p.start_date < q.start_date ? 1 : -1)).slice(0, 6);
-  const teamOff = requests.filter((x) => x.id !== r.id && x.employee_id !== emp.id && ['approved', 'pending'].includes(x.status) && x.start_date <= r.end_date && x.end_date >= r.start_date && byId[x.employee_id]?.department === emp.department);
+  const teamOff = requests
+    .filter((x) => x.id !== r.id && x.employee_id !== emp.id && ['approved', 'pending', 'closed'].includes(x.status) && byId[x.employee_id]?.department === emp.department)
+    .map((x) => ({ ...x, start_date: span(x).start, end_date: span(x).end }))
+    .filter((x) => x.start_date <= r.end_date && x.end_date >= r.start_date);
   const deptSize = employees.filter((e) => e.active && e.department === emp.department).length;
 
   const decide = async (status) => {
+    if (status === 'declined' && !note.trim()) {
+      setNoteErr('Write the reason first. The desk and the staff member will see it.');
+      noteRef.current?.focus();
+      return;
+    }
+    setNoteErr('');
     setBusy(true);
     try {
       const { request } = await api(`/api/requests/${r.id}`, { method: 'PATCH', body: { status, decision_note: note } });
       ctx.updateRequest(request);
-      ctx.toast(status === 'approved' ? `Approved ${firstLast(emp.name)}’s leave` : status === 'declined' ? 'Request declined' : status === 'cancelled' ? 'Leave cancelled' : 'Moved back to waiting');
+      ctx.toast(status === 'approved' ? (r.status === 'closed' ? 'Leave reopened' : `Approved ${firstLast(emp.name)}’s leave`) : status === 'declined' ? 'Marked as not approved' : status === 'cancelled' ? 'Leave cancelled' : 'Moved back to waiting');
       if (status !== 'pending' && r.status === 'pending') {
         const nextPending = requests.filter((x) => x.status === 'pending' && x.id !== r.id).sort((p, q) => (p.start_date < q.start_date ? -1 : 1))[0];
         if (nextPending && matchMedia('(min-width: 1000px)').matches) go(`requests/${nextPending.id}`);
@@ -344,10 +283,13 @@ function Review({ ctx, request: r }) {
     <div class="ask">
       <p class="ask-type"><${TypeLabel} type=${r.type} /></p>
       <p class="ask-dates serif num">${prettyRange(r.start_date, r.end_date)}</p>
-      <p class="ask-meta">${plural(a.days, 'day')}${!policy.countFridays ? ', Fridays not counted' : ''}. ${r.source === 'admin' ? 'Recorded by admin' : 'Sent from the leave form'} on ${prettyDate(iraqDateOf(r.submitted_at))}. Ref ${r.ref}</p>
+      <p class="ask-meta">${plural(a.days, 'day')}${!policy.countFridays ? ', Fridays not counted' : ''}. ${r.source === 'admin' ? 'Recorded by admin' : r.source === 'desk' ? 'Entered at the desk' : 'Sent from the leave form'} on ${prettyDate(iraqDateOf(r.submitted_at))}. Ref ${r.ref}</p>
       ${r.reason && html`<blockquote class="reason">${r.reason}</blockquote>`}
       ${r.contact && html`<p class="hint">Phone: <a href="tel:${r.contact}">${r.contact}</a></p>`}
+      <${ReplacementBlock} r=${r} />
+      ${r.source === 'desk' && html`<p><a class="btn small" href="/desk#/slip/${r.id}" target="_blank" rel="noopener"><${Icon} name="print" />View the slip</a></p>`}
     </div>
+    <${ClosedBlock} r=${r} policy=${policy} />
 
     <section class="verdict ${a.verdict}" aria-live="polite">
       <p class="verdict-label">${VERDICT_LABEL[a.verdict]}</p>
@@ -382,34 +324,39 @@ function Review({ ctx, request: r }) {
 
     ${history.length > 0 && html`<section class="block">
       <h3 class="block-title">Their other requests</h3>
-      <ul class="mini-list">${history.map((x) => html`<li><a href="#/requests/${x.id}"><${TypeLabel} type=${x.type} short /></a><span class="num">${prettyRange(x.start_date, x.end_date)}</span><span class="muted num">${plural(countDays(x.start_date, x.end_date, policy), 'day')}</span><${StatusChip} status=${x.status} /></li>`)}</ul>
+      <ul class="mini-list">${history.map((x) => html`<li><a href="#/requests/${x.id}"><${TypeLabel} type=${x.type} short /></a><span class="num">${prettyRange(span(x).start, span(x).end)}</span><span class="muted num">${plural(spanDays(x, policy), 'day')}</span><${StatusChip} status=${x.status} /></li>`)}</ul>
     </section>`}
 
     <footer class="decide">
       ${r.status === 'pending'
-        ? html`<label class="field"><span class="visually-hidden">Note to staff member</span><input class="input" placeholder="Note for them (optional)" value=${note} onInput=${(e) => setNote(e.target.value)} /></label>
+        ? html`<label class="field"><span class="visually-hidden">Reason or note</span><input ref=${noteRef} class="input ${noteErr ? 'invalid' : ''}" placeholder="Reason if not approving (needed to decline). Optional note if approving." value=${note} onInput=${(e) => { setNote(e.target.value); setNoteErr(''); }} aria-invalid=${noteErr ? 'true' : undefined} /></label>
+          ${noteErr && html`<p class="form-error" role="alert">${noteErr}</p>`}
           <div class="decide-actions">
-            <button class="btn decline" disabled=${busy} onClick=${() => decide('declined')}><${Icon} name="x" />Decline</button>
+            <button class="btn decline" disabled=${busy} onClick=${() => decide('declined')}><${Icon} name="x" />Not approved</button>
             <button class="btn approve" disabled=${busy} onClick=${() => decide('approved')}><${Icon} name="check" />Approve</button>
           </div>`
-        : html`<p class="decided">${STATUS_LABEL[r.status]}${r.decided_at ? ` on ${prettyDate(iraqDateOf(r.decided_at))}` : ''}${r.decision_note ? html`. Note: “${r.decision_note}”` : ''}</p>
+        : html`<p class="decided">${r.status === 'closed' ? 'Approved' : STATUS_LABEL[r.status]}${r.decided_at ? ` on ${prettyDate(iraqDateOf(r.decided_at))}` : ''}${r.status === 'closed' ? `, closed out on ${prettyDate(iraqDateOf(r.closed_at))}` : ''}${r.decision_note ? html`. ${r.status === 'declined' ? 'Reason' : 'Note'}: “${r.decision_note}”` : ''}</p>
+          ${r.status === 'approved' && html`<p class="hint">Leave stays open until it’s closed out with the actual dates, by the desk or here.</p>`}
           <div class="decide-actions">
             <button class="btn ghost small" onClick=${remove}>Delete</button>
             ${r.status === 'approved' && html`<button class="btn small decline" disabled=${busy} onClick=${() => decide('cancelled')}>Cancel leave</button>`}
-            <button class="btn small" disabled=${busy} onClick=${() => decide('pending')}>Move back to waiting</button>
+            ${r.status === 'closed'
+              ? html`<button class="btn small" disabled=${busy} onClick=${() => decide('approved')}>Reopen</button>`
+              : html`<button class="btn small" disabled=${busy} onClick=${() => decide('pending')}>Move back to waiting</button>`}
+            ${r.status === 'approved' && html`<button class="btn small primary" disabled=${busy} onClick=${() => ctx.openDialog({ kind: 'close', request: r })}><${Icon} name="home" />Close out</button>`}
           </div>`}
     </footer>
   </article>`;
 }
 
-function CopyFormLink({ ctx }) {
-  const url = `${location.origin}/apply`;
+function CopyFormLink({ ctx, path = '/apply', label = 'Form link copied' }) {
+  const url = `${location.origin}${path}`;
   return html`<div class="form-link">
     <code>${url}</code>
     <button class="btn small" onClick=${async () => {
       try {
         await navigator.clipboard.writeText(url);
-        ctx.toast('Form link copied');
+        ctx.toast(label);
       } catch {
         ctx.toast(url);
       }
@@ -569,8 +516,8 @@ function PersonView({ ctx, id }) {
         ? html`<p class="muted">No leave recorded in ${year}.</p>`
         : html`<ul class="mini-list big">${yearReqs.map((x) => html`<li>
             <a href="#/requests/${x.id}"><${TypeLabel} type=${x.type} /></a>
-            <span class="num">${prettyRange(x.start_date, x.end_date)}</span>
-            <span class="muted num">${plural(countDays(x.start_date, x.end_date, policy), 'day')}</span>
+            <span class="num">${prettyRange(span(x).start, span(x).end)}</span>
+            <span class="muted num">${plural(spanDays(x, policy), 'day')}</span>
             <${StatusChip} status=${x.status} />
           </li>`)}</ul>`}
     </section>
@@ -700,11 +647,12 @@ function CalendarView({ ctx }) {
     const map = {};
     const first = `${ym}-01`, last = `${ym}-${String(daysInMonth(y, m - 1)).padStart(2, '0')}`;
     for (const r of requests) {
-      if (!(r.status === 'approved' || (showPending && r.status === 'pending'))) continue;
-      if (r.end_date < first || r.start_date > last) continue;
+      if (!(COUNTED.includes(r.status) || (showPending && r.status === 'pending'))) continue;
+      const sp = span(r);
+      if (sp.end < first || sp.start > last) continue;
       const e = byId[r.employee_id];
       if (!e || (dept && e.department !== dept)) continue;
-      for (const d of leaveDates(r.start_date, r.end_date, policy)) if (d >= first && d <= last) (map[d] ||= []).push({ r, e });
+      for (const d of leaveDates(sp.start, sp.end, policy)) if (d >= first && d <= last) (map[d] ||= []).push({ r, e });
     }
     return map;
   }, [requests, ym, dept, showPending, policy]);
@@ -835,6 +783,13 @@ function SettingsView({ ctx }) {
       <p class="muted">Share this link with staff. It works on any phone, in English or Arabic.</p>
       <${CopyFormLink} ctx=${ctx} />
       <p><a href="/apply" target="_blank" rel="noopener">Open the form in a new tab</a></p>
+    </section>
+
+    <section class="panel block-pad">
+      <h2 class="block-title">Request desk</h2>
+      <p class="muted">For the Musaid who takes requests in person. They fill in the request, print the slip for signatures, and send it to you once all three have signed. Requests only reach you after that.</p>
+      <${CopyFormLink} ctx=${ctx} path="/desk" label="Desk link copied" />
+      <p><a href="/desk" target="_blank" rel="noopener">Open the desk in a new tab</a></p>
     </section>
 
     <section class="panel block-pad">

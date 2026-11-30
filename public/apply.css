@@ -419,6 +419,10 @@ html[dir='rtl'] .picked-text {
   --v: var(--muted);
   --vs: var(--line-2);
 }
+.status-card.closed {
+  --v: var(--accent);
+  --vs: var(--accent-soft);
+}
 .status-label {
   color: var(--v);
   font-weight: 600;

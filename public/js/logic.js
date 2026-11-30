@@ -70,6 +70,20 @@ export function leaveDates(start, end, policy) {
 }
 export const countDays = (start, end, policy) => leaveDates(start, end, policy).length;
 
+// Statuses whose days count against an allowance.
+export const COUNTED = ['approved', 'closed'];
+// The dates a request really covers: the actual dates once it's closed, the planned dates before that.
+// actual_return is the day they were back at work, so the last day off is the day before.
+export function span(r) {
+  if (r.status === 'closed' && isISODate(r.actual_start) && isISODate(r.actual_return) && r.actual_return > r.actual_start)
+    return { start: r.actual_start, end: addDays(r.actual_return, -1), actual: true };
+  return { start: r.start_date, end: r.end_date, actual: false };
+}
+export const spanDays = (r, policy) => {
+  const s = span(r);
+  return countDays(s.start, s.end, policy);
+};
+
 // { 'YYYY-MM': n } and { 'YYYY': n }
 function bucket(dates) {
   const byMonth = {}, byYear = {};
@@ -81,11 +95,12 @@ function bucket(dates) {
 }
 
 // Usage for one employee, from their approved requests (optionally excluding one request).
-export function usage(requests, policy, { excludeId, statuses = ['approved'] } = {}) {
+export function usage(requests, policy, { excludeId, statuses = COUNTED } = {}) {
   const u = { month: {}, year: {}, dates: {} }; // month[type][YYYY-MM], year[type][YYYY], dates[YYYY-MM-DD] = type
   for (const r of requests) {
     if (r.id === excludeId || !statuses.includes(r.status)) continue;
-    const ds = leaveDates(r.start_date, r.end_date, policy);
+    const { start, end } = span(r);
+    const ds = leaveDates(start, end, policy);
     const { byMonth, byYear } = bucket(ds);
     u.month[r.type] ||= {};
     u.year[r.type] ||= {};
@@ -230,10 +245,13 @@ export function snapshot(employee, allRequests, policy, today = todayIraq()) {
   const mine = allRequests.filter((r) => r.employee_id === employee.id);
   const u = usage(mine, policy);
   const ym = today.slice(0, 7), y = today.slice(0, 4);
-  const approved = mine.filter((r) => r.status === 'approved').sort((a, b) => (a.start_date < b.start_date ? 1 : -1));
+  const approved = mine
+    .filter((r) => COUNTED.includes(r.status))
+    .map((r) => ({ ...r, start_date: span(r).start, end_date: span(r).end }))
+    .sort((a, b) => (a.start_date < b.start_date ? 1 : -1));
   const past = approved.filter((r) => r.start_date <= today);
   const upcoming = approved.filter((r) => r.start_date > today).sort((a, b) => (a.start_date < b.start_date ? -1 : 1));
-  const onLeave = approved.find((r) => r.start_date <= today && r.end_date >= today);
+  const onLeave = approved.find((r) => r.status === 'approved' && r.start_date <= today && r.end_date >= today);
   const totalYear = Object.values(u.year).reduce((s, t) => s + (t[y] || 0), 0);
   return {
     group,
@@ -266,4 +284,27 @@ export function validateSubmission(body, policy) {
   }
   if (body.reason && String(body.reason).length > 1000) errors.push('The reason is too long.');
   return errors;
+}
+
+// The desk slip: everything on the paper form except the three signatures.
+export function validateDesk(body) {
+  const errors = [];
+  const need = (v) => typeof v === 'string' && v.trim() !== '';
+  if (!need(body.department)) errors.push('Enter the department.');
+  if (!need(body.position)) errors.push('Enter their ID or position.');
+  if (!need(body.replacement_name)) errors.push('Enter who is replacing them.');
+  if (!need(body.replacement_position)) errors.push('Enter the replacement’s position.');
+  if (!isISODate(body.replacement_start) || !isISODate(body.replacement_end)) errors.push('Choose the replacement dates.');
+  else if (body.replacement_end < body.replacement_start) errors.push('The replacement end date is before its start date.');
+  return errors;
+}
+
+// Closing out leave once they're back. actual_return is the first day back at work.
+export function validateClose(body, today = todayIraq()) {
+  if (!isISODate(body.actual_start)) return ['Choose the day they actually left.'];
+  if (!isISODate(body.actual_return)) return ['Choose the day they came back.'];
+  if (body.actual_return <= body.actual_start) return ['The return date must be after the day they left.'];
+  if (body.actual_return > today) return ['The return date can’t be in the future. Close it out once they’re back.'];
+  if (parse(body.actual_return) - parse(body.actual_start) > 366 * DAY) return ['Check the dates. That’s more than a year.'];
+  return [];
 }

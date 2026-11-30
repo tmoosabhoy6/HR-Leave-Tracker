@@ -1,0 +1,421 @@
+/* Request desk (Musaid) and the printed slip */
+.topbar-gap {
+  flex: 1;
+}
+.desk-page {
+  max-width: 980px;
+}
+
+/* stage tabs */
+.stage-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stage-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  text-decoration: none;
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--raised);
+}
+.stage-tab:hover {
+  border-color: var(--muted);
+  color: var(--ink);
+}
+.stage-tab b {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--line-2);
+  font-size: 12px;
+  display: inline-grid;
+  place-items: center;
+}
+.stage-tab[aria-current='page'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.stage-tab[aria-current='page'] b {
+  background: color-mix(in srgb, var(--bg) 22%, transparent);
+}
+.stage-tab.signing:not([aria-current]) b,
+.stage-tab.approved:not([aria-current]) b {
+  background: var(--warn);
+  color: var(--raised);
+}
+.stage-blurb {
+  flex: 1 1 320px;
+}
+
+/* cards */
+.desk-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.desk-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border-left: 4px solid var(--line);
+}
+.desk-card.signing {
+  border-left-color: var(--t-annual);
+}
+.desk-card.pending {
+  border-left-color: var(--warn);
+}
+.desk-card.approved {
+  border-left-color: var(--ok);
+}
+.desk-card.declined {
+  border-left-color: var(--bad);
+}
+.desk-card.closed {
+  border-left-color: var(--accent);
+}
+.dc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.dc-name {
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.15;
+}
+.dc-sub {
+  color: var(--muted);
+  font-size: 14px;
+}
+.dc-body {
+  display: grid;
+  gap: 6px;
+}
+.dc-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.dc-rep {
+  font-size: 14.5px;
+}
+.timing {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.timing.on {
+  color: var(--ok);
+}
+.timing.late {
+  color: var(--warn);
+}
+.hr-reason {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bad-soft);
+  display: grid;
+  gap: 2px;
+}
+.hr-reason span {
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--bad);
+}
+.dc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+}
+.dc-gap {
+  flex: 1;
+}
+.dc-ref {
+  font-size: 13px;
+  letter-spacing: 0.03em;
+}
+
+/* form */
+.desk-form-page {
+  max-width: 760px;
+}
+.desk-form {
+  gap: 22px;
+}
+.desk-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.desk-form fieldset + fieldset {
+  padding-top: 20px;
+  border-top: 1px solid var(--line-2);
+}
+.desk-form legend {
+  padding: 0;
+  margin-bottom: 14px;
+  font-size: 16px;
+}
+.desk-form .dialog-actions .btn {
+  min-height: 44px;
+}
+
+/* slip page */
+.slip-page {
+  min-height: 100vh;
+  background: var(--bg);
+  padding-bottom: 40px;
+}
+.slip-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line-2);
+}
+.slip-bar-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.slip-tip {
+  max-width: 794px;
+  margin: 16px auto 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-size: 14.5px;
+}
+.slip-sheet {
+  max-width: 794px;
+  margin: 16px auto 0;
+  padding: 0 16px;
+}
+
+/* The slip itself is always black on white, like the paper form. */
+.slip {
+  --slip-ink: #1d2b6b;
+  background: #fff;
+  color: #111;
+  padding: 44px 48px 36px;
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+  font-family: 'Instrument Sans', Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.slip .sl-head {
+  text-align: center;
+  margin-bottom: 18px;
+}
+.slip h1 {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--slip-ink);
+}
+.slip h2 {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--slip-ink);
+  margin-top: 4px;
+}
+.slip h3 {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--slip-ink);
+  margin: 0 0 8px;
+}
+.slip hr {
+  border: 0;
+  border-top: 1.5px solid #8a8f99;
+  margin: 14px 0;
+}
+.sl-list {
+  margin: 0;
+  padding: 0 0 0 22px;
+  display: grid;
+  gap: 12px;
+}
+.sl-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.sl-label {
+  font-weight: 600;
+  white-space: nowrap;
+  color: #222;
+}
+.sl-val {
+  flex: 1;
+  min-width: 70px;
+  min-height: 22px;
+  border-bottom: 1px solid #333;
+  padding: 0 6px 1px;
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 17px;
+  color: #0b2a8a;
+}
+.sl-line:not(.wide):not(.split) .sl-val {
+  max-width: 300px;
+}
+.sl-line.split .sl-val {
+  flex: 1 1 0;
+}
+.sigs {
+  gap: 26px;
+}
+.sigs .sl-val {
+  min-height: 34px;
+}
+.sl-notes {
+  display: grid;
+  gap: 4px;
+}
+.sl-notes-h {
+  font-weight: 700;
+  color: var(--slip-ink);
+}
+.sl-notes ul {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 4px;
+}
+.sl-foot {
+  margin-top: 22px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: #555;
+}
+.sl-foot b {
+  letter-spacing: 0.1em;
+  color: #111;
+}
+
+@media (max-width: 720px) {
+  .dc-gap {
+    display: none;
+  }
+  .dc-ref {
+    flex-basis: 100%;
+  }
+  .dc-actions .btn {
+    flex: 1 1 auto;
+  }
+  .slip-sheet {
+    padding: 0 8px;
+  }
+  .slip {
+    padding: 22px 16px;
+    font-size: 13px;
+  }
+  .slip h1 {
+    font-size: 21px;
+  }
+  .slip h2 {
+    font-size: 15px;
+  }
+  .sl-list {
+    padding-left: 16px;
+  }
+  .sl-line,
+  .sl-line.split {
+    flex-wrap: wrap;
+  }
+  .sl-label {
+    white-space: normal;
+  }
+  .sl-val {
+    font-size: 15px;
+  }
+  .sl-foot {
+    flex-direction: column;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  :root {
+    color-scheme: light;
+  }
+  body,
+  .slip-page {
+    background: #fff !important;
+    padding: 0;
+  }
+  .no-print,
+  .toast {
+    display: none !important;
+  }
+  .slip-sheet {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  .slip {
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+    font-size: 15px;
+  }
+  .slip h1 {
+    font-size: 28px;
+  }
+  .slip h2 {
+    font-size: 19px;
+  }
+  .sl-line,
+  .sl-line.split {
+    flex-wrap: nowrap;
+  }
+  .sl-label {
+    white-space: nowrap;
+  }
+  .sl-foot {
+    flex-direction: row;
+  }
+  .slip * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
